@@ -348,7 +348,7 @@
 </div>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzMDoZRc3uaYDDVl3qcapLE9k_XYoMCAqoF9iX6pb8GNlMu69dWOTS1ZBPGcHDN8Jqs/exec';
+const WEB_APP_URL = 'https://default96d36c5fa6b1452482e0fcddb7b115.23.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/dca3cc277cc149969f65b71f959b7d6b/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=MZ5VJ12Mztl2S7rf8RMqyMNB65rk58unZFBmpYwa2h4';
 const HISTORY_CACHE_KEY = 'cvp_glp1_history_cache_v2';
 const REFRESH_INTERVAL_MS = 2 * 60 * 1000; // poll shared history every 2 min
 
@@ -380,7 +380,8 @@ function cacheHistory(h){
 async function fetchHistory(){
   if(!webAppConfigured()) return false;
   try{
-    const res = await fetch(WEB_APP_URL, {cache:'no-store'});
+    // Power Automate HTTP triggers only accept POST. An empty POST = read the history.
+    const res = await fetch(WEB_APP_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:'', cache:'no-store'});
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
     if(!json || !json.days) throw new Error('Unexpected response');
@@ -393,9 +394,8 @@ async function fetchHistory(){
 }
 
 // Sent as text/plain (not application/json) so the browser treats this as a
-// "simple request" and skips the CORS preflight — Apps Script Web Apps don't
-// handle preflight OPTIONS requests. The body is still valid JSON; Apps
-// Script parses it from e.postData.contents regardless of the header.
+// "simple request" and skips the CORS preflight. The body is still valid JSON;
+// the Power Automate API flow passes it to the Office Script as text.
 async function postToWebApp(payload){
   if(!webAppConfigured()) return {ok:false, message:'Web App URL not configured yet — see SETUP doc.'};
   try{
